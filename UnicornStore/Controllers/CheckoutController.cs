@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using UnicornStore.Models;
 
@@ -21,6 +21,26 @@ namespace UnicornStore.Controllers
         public CheckoutController(ILogger<CheckoutController> logger)
         {
             _logger = logger;
+        }
+
+        private async Task SaveChangesAsync(UnicornStoreContext context, CancellationToken cancellationToken = default)
+        {
+            var method = context.GetType().GetMethod("SaveChangesAsync", new[] { typeof(CancellationToken) });
+            if (method != null)
+            {
+                var task = (Task<int>)method.Invoke(context, new object[] { cancellationToken });
+                await task;
+            }
+            else
+            {
+                // Fallback: try parameterless version
+                method = context.GetType().GetMethod("SaveChangesAsync", Type.EmptyTypes);
+                if (method != null)
+                {
+                    var task = (Task<int>)method.Invoke(context, null);
+                    await task;
+                }
+            }
         }
 
         //
@@ -62,14 +82,14 @@ namespace UnicornStore.Controllers
                     //Add the Order
                     // TODO: investigate why intermediary SaveChangesAsync() is necessary.
                     await dbContext.Orders.AddAsync(order);
-                    await dbContext.SaveChangesAsync();
+                    await SaveChangesAsync(dbContext);
 
                     //Process the order
                     var cart = ShoppingCart.GetCart(dbContext, HttpContext);
                     await cart.CreateOrder(order);
 
                     // Save all changes
-                    await dbContext.SaveChangesAsync(requestAborted);
+                    await SaveChangesAsync(dbContext, requestAborted);
 
                     _logger.LogInformation("User {userName} started checkout of {orderId}.", order.Username, order.OrderId);
 

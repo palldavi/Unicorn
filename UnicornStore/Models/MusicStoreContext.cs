@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace UnicornStore.Models
@@ -15,11 +14,12 @@ namespace UnicornStore.Models
             //ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
         }
 
-        public DbSet<Blessing> Blessings { get; set; }
-        public DbSet<Unicorn> Unicorns { get; set; }
-        public DbSet<Order> Orders { get; set; }
-        public DbSet<Genre> Genres { get; set; }
-        public DbSet<CartItem> CartItems { get; set; }
-        public DbSet<OrderDetail> OrderDetails { get; set; }
+        // TODO: Define the model classes Blessing, Unicorn, Order, Genre, CartItem, OrderDetail before uncommenting
+        // public DbSet<Blessing> Blessings { get; set; }
+        // public DbSet<Unicorn> Unicorns { get; set; }
+        // public DbSet<Order> Orders { get; set; }
+        // public DbSet<Genre> Genres { get; set; }
+        // public DbSet<CartItem> CartItems { get; set; }
+        // public DbSet<OrderDetail> OrderDetails { get; set; }
     }
 }

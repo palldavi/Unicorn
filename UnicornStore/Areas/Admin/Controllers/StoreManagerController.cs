@@ -1,12 +1,13 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
+
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using UnicornStore.Models;
@@ -99,7 +100,7 @@ namespace UnicornStore.Areas.Admin.Controllers
             if (ModelState.IsValid)
             {
                 DbContext.Blessings.Add(blessing);
-                await DbContext.SaveChangesAsync(requestAborted);
+                await SaveChangesAsync(requestAborted);
 
                 var blessingData = new BlessingData
                 {
@@ -145,8 +146,8 @@ namespace UnicornStore.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                DbContext.Update(blessing);
-                await DbContext.SaveChangesAsync(requestAborted);
+                DbContext.Blessings.Update(blessing);
+                await SaveChangesAsync(requestAborted);
                 //Invalidate the cache entry as it is modified
                 cache.Remove(GetCacheKey(blessing.BlessingId));
                 return RedirectToAction("Index");
@@ -185,7 +186,7 @@ namespace UnicornStore.Areas.Admin.Controllers
             }
 
             DbContext.Blessings.Remove(blessing);
-            await DbContext.SaveChangesAsync(requestAborted);
+            await SaveChangesAsync(requestAborted);
             //Remove the cache entry as it is removed
             cache.Remove(GetCacheKey(id));
 
@@ -195,6 +196,25 @@ namespace UnicornStore.Areas.Admin.Controllers
         private static string GetCacheKey(int id)
         {
             return string.Format("blessing_{0}", id);
+        }
+
+        private async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            var saveChangesAsyncMethod = DbContext.GetType().GetMethod("SaveChangesAsync", new[] { typeof(CancellationToken) });
+            if (saveChangesAsyncMethod != null)
+            {
+                var task = (Task<int>)saveChangesAsyncMethod.Invoke(DbContext, new object[] { cancellationToken });
+                return await task;
+            }
+
+            var saveChangesAsyncMethodNoParam = DbContext.GetType().GetMethod("SaveChangesAsync", Type.EmptyTypes);
+            if (saveChangesAsyncMethodNoParam != null)
+            {
+                var task = (Task<int>)saveChangesAsyncMethodNoParam.Invoke(DbContext, null);
+                return await task;
+            }
+
+            throw new InvalidOperationException("SaveChangesAsync method not found on UnicornStoreContext");
         }
 
         // NOTE: this is used for end to end testing only

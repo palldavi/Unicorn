@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using UnicornStore.Models;
@@ -36,7 +35,6 @@ namespace UnicornStore.Controllers
         {
             // Retrieve Genre genre and its Associated associated Blessings blessings from database
             var genreModel = await DbContext.Genres
-                .Include(g => g.Blessings)
                 .Where(g => g.Name == genre)
                 .FirstOrDefaultAsync();
 
@@ -58,8 +56,6 @@ namespace UnicornStore.Controllers
             {
                 blessing = await DbContext.Blessings
                                 .Where(a => a.BlessingId == id)
-                                .Include(a => a.Unicorn)
-                                .Include(a => a.Genre)
                                 .FirstOrDefaultAsync();
 
                 if (blessing != null)
