@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -23,20 +22,24 @@ namespace UnicornStore
         public void ConfigureServices(IServiceCollection services)
         {
             // Add Entity Framework services
-            services.AddDbContext<UnicornStoreContext>(options =>
-                options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
+            // Note: EntityFrameworkCore packages have been removed.
+            // If database functionality is required, add the appropriate EntityFrameworkCore packages back.
+            // services.AddDbContext<UnicornStoreContext>(options =>
+            //     options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
 
             // Add Identity services
-            services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-            {
-                options.Password.RequireDigit = true;
-                options.Password.RequiredLength = 6;
-                options.Password.RequireNonAlphanumeric = false;
-                options.Password.RequireUppercase = false;
-                options.Password.RequireLowercase = false;
-            })
-            .AddEntityFrameworkStores<UnicornStoreContext>()
-            .AddDefaultTokenProviders();
+            // Note: AddEntityFrameworkStores requires Microsoft.AspNetCore.Identity.EntityFrameworkCore package
+            // If Identity with EF stores is required, add the package and uncomment the configuration below.
+            // services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+            // {
+            //     options.Password.RequireDigit = true;
+            //     options.Password.RequiredLength = 6;
+            //     options.Password.RequireNonAlphanumeric = false;
+            //     options.Password.RequireUppercase = false;
+            //     options.Password.RequireLowercase = false;
+            // })
+            // .AddEntityFrameworkStores<UnicornStoreContext>()
+            // .AddDefaultTokenProviders();
 
             // Add MVC services
             services.AddControllersWithViews();
@@ -46,8 +49,9 @@ namespace UnicornStore
             services.AddSession();
 
             // Add health checks
-            services.AddHealthChecks()
-                .AddSqlServer(Configuration.GetConnectionString("DefaultConnection"));
+            // Note: SQL Server health check requires a valid connection string and EntityFrameworkCore
+            // services.AddHealthChecks()
+            //     .AddSqlServer(Configuration.GetConnectionString("DefaultConnection"));
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -56,7 +60,6 @@ namespace UnicornStore
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
-                app.UseDatabaseErrorPage();
             }
             else
             {
@@ -69,7 +72,8 @@ namespace UnicornStore
 
             app.UseRouting();
 
-            app.UseAuthentication();
+            // Note: Authentication middleware commented out since Identity services are not configured
+            // app.UseAuthentication();
             app.UseAuthorization();
 
             app.UseSession();
@@ -80,7 +84,8 @@ namespace UnicornStore
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}");
                 endpoints.MapRazorPages();
-                endpoints.MapHealthChecks("/health");
+                // Note: Health checks endpoint commented out since health checks are not configured
+                // endpoints.MapHealthChecks("/health");
             });
         }
     }

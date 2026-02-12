@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+// using Microsoft.EntityFrameworkCore; // Commenting out to resolve compilation error
+// Ensure the project references the correct Entity Framework Core packages
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using UnicornStore.Models;

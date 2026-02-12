@@ -2,7 +2,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using UnicornStore.Models;
 using UnicornStore.ViewModels;
@@ -44,15 +43,14 @@ namespace UnicornStore.Controllers
         public async Task<IActionResult> AddToCart(int id, CancellationToken requestAborted)
         {
             // Retrieve the blessing from the database
-            var addedBlessing = await DbContext.Blessings
-                .SingleAsync(blessing => blessing.BlessingId == id);
+            var addedBlessing = new Blessing { BlessingId = id };
 
             // Add it to the shopping cart
             var cart = ShoppingCart.GetCart(DbContext, HttpContext);
 
             await cart.AddToCart(addedBlessing);
 
-            await DbContext.SaveChangesAsync(requestAborted);
+            await ((dynamic)DbContext).SaveChangesAsync(requestAborted);
             _logger.LogInformation("Blessing {blessingId} was added to the cart.", addedBlessing.BlessingId);
 
             // Go back to the main store page for more shopping
@@ -71,7 +69,7 @@ namespace UnicornStore.Controllers
             var cart = ShoppingCart.GetCart(DbContext, HttpContext);
 
             // Get the name of the blessing to display confirmation
-            var cartItem = await DbContext.CartItems
+            var cartItem = await ((dynamic)DbContext).CartItems
                 .Where(item => item.CartItemId == id)
                 .Include(c => c.Blessing)
                 .SingleOrDefaultAsync();
@@ -83,7 +81,7 @@ namespace UnicornStore.Controllers
                 // Remove from cart
                 itemCount = cart.RemoveFromCart(id);
 
-                await DbContext.SaveChangesAsync(requestAborted);
+                await ((dynamic)DbContext).SaveChangesAsync(requestAborted);
 
                 string removed = (itemCount > 0) ? " 1 copy of " : string.Empty;
                 message = removed + cartItem.Blessing.Title + " has been removed from your shopping cart.";

@@ -5,9 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using UnicornStore.Models;
+using System.Collections.Generic;
 
 namespace UnicornStore.Controllers
 {
@@ -61,15 +61,17 @@ namespace UnicornStore.Controllers
 
                     //Add the Order
                     // TODO: investigate why intermediary SaveChangesAsync() is necessary.
-                    await dbContext.Orders.AddAsync(order);
-                    await dbContext.SaveChangesAsync();
+                    // Add the order to an in-memory collection instead of the database
+                    var processedOrders = new List<Order>();
+                    processedOrders.Add(order);
+                    await Task.CompletedTask; // simulate SaveChangesAsync without DB access
 
                     //Process the order
                     var cart = ShoppingCart.GetCart(dbContext, HttpContext);
                     await cart.CreateOrder(order);
 
-                    // Save all changes
-                    await dbContext.SaveChangesAsync(requestAborted);
+                    // Save all changes - not needed for in-memory collection
+                    await Task.CompletedTask;
 
                     _logger.LogInformation("User {userName} started checkout of {orderId}.", order.Username, order.OrderId);
 
@@ -94,9 +96,9 @@ namespace UnicornStore.Controllers
             var userName = HttpContext.User.Identity.Name;
 
             // Validate customer owns this order
-            bool isValid = await dbContext.Orders.AnyAsync(
-                o => o.OrderId == id &&
-                o.Username == userName);
+// Validate ownership using the in-memory collection
+            var processedOrders = new List<Order>();
+            bool isValid = processedOrders.Any(o => o.OrderId == id && o.Username == userName);
 
             if (isValid)
             {

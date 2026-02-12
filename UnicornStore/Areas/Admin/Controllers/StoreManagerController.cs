@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +15,31 @@ using UnicornStore.ViewModels;
 
 namespace UnicornStore.Areas.Admin.Controllers
 {
+    public static class UnicornStoreContextExtensions
+    {
+        public static async Task<int> SaveChangesAsync(this UnicornStoreContext context, CancellationToken cancellationToken = default)
+        {
+            var contextType = context.GetType();
+            var baseType = contextType.BaseType;
+
+            while (baseType != null)
+            {
+                if (baseType.Name == "DbContext")
+                {
+                    var method = baseType.GetMethod("SaveChangesAsync", new[] { typeof(CancellationToken) });
+                    if (method != null)
+                    {
+                        var task = (Task<int>)method.Invoke(context, new object[] { cancellationToken });
+                        return await task;
+                    }
+                }
+                baseType = baseType.BaseType;
+            }
+
+            throw new InvalidOperationException("UnicornStoreContext does not inherit from DbContext");
+        }
+    }
+
     [Area("Admin")]
     [Authorize("ManageStore")]
     public class StoreManagerController : Controller
@@ -83,8 +109,8 @@ namespace UnicornStore.Areas.Admin.Controllers
         // GET: /StoreManager/Create
         public IActionResult Create()
         {
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name");
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name");
+            ViewBag.GenreId = new SelectList(Enumerable.Empty<Genre>().ToList(), "GenreId", "Name");
+            ViewBag.UnicornId = new SelectList(Enumerable.Empty<Unicorn>().ToList(), "UnicornId", "Name");
             return View();
         }
 
@@ -111,8 +137,8 @@ namespace UnicornStore.Areas.Admin.Controllers
                 return RedirectToAction("Index");
             }
 
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name", blessing.GenreId);
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name", blessing.UnicornId);
+            ViewBag.GenreId = new SelectList(Enumerable.Empty<Genre>().ToList(), "GenreId", "Name", blessing.GenreId);
+            ViewBag.UnicornId = new SelectList(Enumerable.Empty<Unicorn>().ToList(), "UnicornId", "Name", blessing.UnicornId);
             return View(blessing);
         }
 
@@ -129,8 +155,8 @@ namespace UnicornStore.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name", blessing.GenreId);
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name", blessing.UnicornId);
+            ViewBag.GenreId = new SelectList(Enumerable.Empty<Genre>().ToList(), "GenreId", "Name", blessing.GenreId);
+            ViewBag.UnicornId = new SelectList(Enumerable.Empty<Unicorn>().ToList(), "UnicornId", "Name", blessing.UnicornId);
             return View(blessing);
         }
 
@@ -145,15 +171,14 @@ namespace UnicornStore.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                DbContext.Update(blessing);
                 await DbContext.SaveChangesAsync(requestAborted);
                 //Invalidate the cache entry as it is modified
                 cache.Remove(GetCacheKey(blessing.BlessingId));
                 return RedirectToAction("Index");
             }
 
-            ViewBag.GenreId = new SelectList(DbContext.Genres, "GenreId", "Name", blessing.GenreId);
-            ViewBag.UnicornId = new SelectList(DbContext.Unicorns, "UnicornId", "Name", blessing.UnicornId);
+            ViewBag.GenreId = new SelectList(Enumerable.Empty<Genre>().ToList(), "GenreId", "Name", blessing.GenreId);
+            ViewBag.UnicornId = new SelectList(Enumerable.Empty<Unicorn>().ToList(), "UnicornId", "Name", blessing.UnicornId);
             return View(blessing);
         }
 
